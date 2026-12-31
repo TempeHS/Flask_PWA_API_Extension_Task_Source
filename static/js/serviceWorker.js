@@ -1,18 +1,19 @@
 const assets = [
-    "/",
-    "static/css/style.css",
-    "static/css/style.css/bootstrap.min.css",
-    "static/js/bootstrap.bundle.min.js",
-    "static/js/app.js",
-    "static/images/logo.png",
-    "static/images/favicon.jpg",
-    "static/icons/icon-128x128.png",
-    "static/icons/icon-192x192.png",
-    "static/icons/icon-384x384.png",
-    "static/icons/icon-512x512.png",
-    "static/icons/desktop_screenshot.png",
-    "static/icons/mobile_screenshot.png"
-  ];
+  "/",
+  "/static/css/style.css",
+  "/static/css/bootstrap.min.css",
+  "/static/js/bootstrap.bundle.min.js",
+  "/static/js/app.js",
+  "/static/manifest.json",
+  "/static/images/logo.png",
+  "/static/images/favicon.png",
+  "/static/icons/icon-128x128.png",
+  "/static/icons/icon-192x192.png",
+  "/static/icons/icon-384x384.png",
+  "/static/icons/icon-512x512.png",
+  "/static/icons/desktop_screenshot.png",
+  "/static/icons/mobile_screenshot.png",
+];
 
 const CATALOGUE_ASSETS = "catalogue-assets";
 
@@ -20,11 +21,8 @@ self.addEventListener("install", (installEvt) => {
   installEvt.waitUntil(
     caches
       .open(CATALOGUE_ASSETS)
-      .then((cache) => {
-        console.log(cache)
-        cache.addAll(assets);
-      })
-      .then(self.skipWaiting())
+      .then((cache) => cache.addAll(assets))
+      .then(() => self.skipWaiting())
       .catch((e) => {
         console.log(e);
       })
@@ -38,7 +36,7 @@ self.addEventListener("activate", function (evt) {
       .then((keyList) => {
         return Promise.all(
           keyList.map((key) => {
-            if (key === CATALOGUE_ASSETS) {
+            if (key !== CATALOGUE_ASSETS) {
               console.log("Removed old cache from", key);
               return caches.delete(key);
             }
@@ -50,6 +48,10 @@ self.addEventListener("activate", function (evt) {
 });
 
 self.addEventListener("fetch", function (evt) {
+  const url = new URL(evt.request.url);
+  if (evt.request.method !== "GET" || url.origin !== self.location.origin) {
+    return;
+  }
   evt.respondWith(
     fetch(evt.request).catch(() => {
       return caches.open(CATALOGUE_ASSETS).then((cache) => {
@@ -57,4 +59,4 @@ self.addEventListener("fetch", function (evt) {
       });
     })
   );
-})
+});

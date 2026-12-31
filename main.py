@@ -2,10 +2,11 @@ from flask import Flask
 from flask import redirect
 from flask import render_template
 from flask import request
+from flask import send_from_directory
 from flask import jsonify
 import requests
 from flask_wtf import CSRFProtect
-from flask_csp.csp import csp_header
+from flask_talisman import Talisman
 import logging
 
 
@@ -28,6 +29,31 @@ app.secret_key = b"6HlQfWhu03PttohW;apl"
 
 app_header = {"Authorisation": "4L50v92nOgcDCYUM"}
 
+csp = {
+    "base-uri": "'self'",
+    "default-src": "'self'",
+    "style-src": "'self'",
+    "script-src": "'self'",
+    "img-src": "* data:",
+    "media-src": "'self'",
+    "font-src": "'self'",
+    "object-src": "'self'",
+    "child-src": "'self'",
+    "connect-src": "'self'",
+    "worker-src": "'self'",
+    "frame-ancestors": "'none'",
+    "form-action": "'self'",
+    "frame-src": "'none'",
+}
+
+talisman = Talisman(
+    app,
+    force_https=False,
+    session_cookie_secure=False,
+    content_security_policy=csp,
+    content_security_policy_report_uri="/csp_report",
+)
+
 
 @app.route("/index.html", methods=["GET"])
 def root():
@@ -35,25 +61,6 @@ def root():
 
 
 @app.route("/", methods=["GET"])
-@csp_header(
-    {
-        "base-uri": "self",
-        "default-src": "'self'",
-        "style-src": "'self'",
-        "script-src": "'self'",
-        "img-src": "*",
-        "media-src": "'self'",
-        "font-src": "self",
-        "object-src": "'self'",
-        "child-src": "'self'",
-        "connect-src": "'self'",
-        "worker-src": "'self'",
-        "report-uri": "/csp_report",
-        "frame-ancestors": "'none'",
-        "form-action": "'self'",
-        "frame-src": "'none'",
-    }
-)
 def index():
     url = "http://127.0.0.1:3000"
     if request.args.get("lang") and request.args.get("lang").isalpha():
@@ -101,6 +108,11 @@ def form():
         return render_template("/add.html", data=data)
     else:
         return render_template("/add.html", data={})
+
+
+@app.route("/serviceWorker.js", methods=["GET"])
+def service_worker():
+    return send_from_directory("static/js", "serviceWorker.js")
 
 
 @app.route("/csp_report", methods=["POST"])

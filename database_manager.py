@@ -1,3 +1,4 @@
+from contextlib import closing
 from flask import jsonify
 import sqlite3 as sql
 from jsonschema import validate
@@ -9,7 +10,7 @@ from flask import current_app
 
 
 def extension_get(lang):
-    with sql.connect("database/data_source.db") as con:
+    with closing(sql.connect("database/data_source.db")) as con:
         cur = con.cursor()
         cur.execute("SELECT * FROM extension WHERE language LIKE ?;", [lang])
         migrate_data = [
@@ -28,7 +29,7 @@ def extension_get(lang):
 
 def extension_add(data):
     if validate_json(data):
-        with sql.connect("database/data_source.db") as con:
+        with closing(sql.connect("database/data_source.db")) as con:
             cur = con.cursor()
             cur.execute(
                 "INSERT INTO extension (name, hyperlink, about, image, language) VALUES (?, ?, ?, ?, ?);",
